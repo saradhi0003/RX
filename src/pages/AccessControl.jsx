@@ -40,7 +40,9 @@ function ensureFullPermissions(roleObj) {
 }
 
 export default function AccessControl() {
-  const { user, role } = usePermissions();
+  // The context exposes the signed-in user as `me`, not `user`, and owns the
+  // admin rule (built-in role OR a Role named "admin", case-insensitive).
+  const { me, isAdmin } = usePermissions();
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [editingRole, setEditingRole] = useState(null);
@@ -69,7 +71,6 @@ export default function AccessControl() {
     defaultOrder: "desc",
   });
 
-  const isAdmin = (user?.role === "admin") || (role?.name === "Admin");
 
   useEffect(() => {
     const load = async () => {
@@ -105,6 +106,11 @@ export default function AccessControl() {
     };
     load();
   }, []);
+
+  // `me` is null until the profile loads; don't flash "no permission" at admins.
+  if (!me) {
+    return <div className="p-6 text-sm text-slate-500">Loading…</div>;
+  }
 
   if (!isAdmin) {
     return (

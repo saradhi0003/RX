@@ -60,7 +60,6 @@ export default function BookingForm({ booking, defaultStart, defaultEnd, onSave,
       if (!guestName)  setGuestName(c.full_name || `${c.first_name || ""} ${c.last_name || ""}`.trim());
       if (!guestEmail) setGuestEmail(c.email || "");
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidateId, candidates]);
 
   const meetingUrl = useMemo(() => {

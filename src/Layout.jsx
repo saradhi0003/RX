@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import {
-  Users, Briefcase, Building2, BarChart3, Settings, User, LogOut,
+  Users, Briefcase, Building2, BarChart3, Settings, LogOut,
   Search, Bell, Send, CheckSquare, BookOpen, BrainCircuit, FileText,
   Mail, Clock, CheckCircle, Wallet, Receipt, Zap, AlertTriangle,
   Loader2, Brain, MailPlus, MoreHorizontal, Inbox, Activity, MailCheck, MessageCircle,
@@ -1030,13 +1030,16 @@ export default function Layout({ children, currentPageName }) {
                 <span className="rx-ai-label">AI Actions</span>
               </button>
               <button
-                onClick={() => {}}
+                // There is no notifications feed yet; the approval queue is where
+                // work waiting on the user lands. The red "unread" dot was
+                // hardcoded and always on, so it is gone until it means something.
+                onClick={() => navigate(createPageUrl("ApprovalQueue"))}
                 style={{ width:32, height:32, borderRadius:8, display:'flex', alignItems:'center', justifyContent:'center', border:'none', background:'none', cursor:'pointer', position:'relative', color:'#64748B' }}
                 className="hover:bg-slate-100 transition-colors"
-                aria-label="Notifications"
+                aria-label="Approval queue"
+                title="Approval queue"
               >
                 <Bell style={{ width:16, height:16 }} />
-                <div style={{ position:'absolute', top:7, right:7, width:7, height:7, background:'#EF4444', borderRadius:'50%', border:'1.5px solid #fff' }} />
               </button>
               <div className="rx-topbar-divider" />
               <DropdownMenu>
@@ -1056,9 +1059,12 @@ export default function Layout({ children, currentPageName }) {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuItem><User className="w-4 h-4 mr-2" />Profile Settings</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate(createPageUrl("Security"))}><ShieldCheck className="w-4 h-4 mr-2" />Security &amp; 2FA</DropdownMenuItem>
-                  <DropdownMenuItem><Settings className="w-4 h-4 mr-2" />Company Settings</DropdownMenuItem>
+                  {/* "Profile Settings" had no handler and no page exists for it;
+                      Security is the account page today. */}
+                  <DropdownMenuItem onClick={() => navigate(createPageUrl("Security"))}><ShieldCheck className="w-4 h-4 mr-2" />Account &amp; 2FA</DropdownMenuItem>
+                  {isAdmin && (
+                    <DropdownMenuItem onClick={() => navigate(createPageUrl("AccessControl"))}><Settings className="w-4 h-4 mr-2" />Users &amp; Access</DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem className="text-red-600" onClick={async () => { try { await UserEntity.logout(); } finally { window.localStorage.clear(); navigate("/login"); } }}><LogOut className="w-4 h-4 mr-2" />Sign Out</DropdownMenuItem>
                 </DropdownMenuContent>
