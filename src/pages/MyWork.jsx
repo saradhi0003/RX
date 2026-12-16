@@ -14,7 +14,6 @@ import { Badge } from "@/components/ui/badge";
 import RangeTimesheet from "@/components/recruiters/RangeTimesheet";
 import { Role } from "@/entities/Role";
 import { sendAppEmail } from "@/components/utils/email";
-import { getRolesCached } from "@/components/utils/rolesCache";
 import { addNotification } from "@/components/notifications/NotificationToast";
 import { timesheetPayload } from "@/lib/timesheets";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -52,15 +51,8 @@ export default function MyWork() {
 
       try {
         const users = await User.list();
-        let emails = users.filter(x => x.role === "admin").map(x => x.email);
-        const roles = await getRolesCached();
-        const adminRole = roles.find(r => (r.name || "").toLowerCase() === "admin");
-        if (adminRole) {
-          emails = [
-            ...emails,
-            ...users.filter(x => x.role_id === adminRole.id).map(x => x.email)
-          ];
-        }
+        // user_profiles.role is the only role field; there is no role_id.
+        const emails = users.filter(x => x.role === "admin").map(x => x.email);
         setAdminEmails(Array.from(new Set(emails)));
       } catch {
         setAdminEmails([]);

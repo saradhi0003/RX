@@ -1,4 +1,5 @@
 
+import { ASSIGNABLE_ROLES } from "@/entities/Role";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export default function RecruiterForm({ recruiter, onSave, onCancel, roles = [],
   });
   // INIT: derive default access level from existing user if editing
   const existingUser = users.find(u => u.email === recruiter?.email);
-  const [accessRoleId, setAccessRoleId] = useState(existingUser?.role_id || ""); // This is for system access level/permissions
+  const [accessRoleId, setAccessRoleId] = useState(existingUser?.role || ""); // This is for system access level/permissions
   const [newSpec, setNewSpec] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -90,7 +91,7 @@ export default function RecruiterForm({ recruiter, onSave, onCancel, roles = [],
                 <Select value={accessRoleId} onValueChange={(v)=>setAccessRoleId(v)}>
                   <SelectTrigger><SelectValue placeholder="Pick access level" /></SelectTrigger>
                   <SelectContent>
-                    {roles.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                    {roles.filter(r => ASSIGNABLE_ROLES.includes(r.name)).map(r => <SelectItem key={r.id} value={r.id} className="capitalize">{r.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-slate-500 mt-1">New recruiters will be invited with this access level.</p>

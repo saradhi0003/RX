@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ASSIGNABLE_ROLES } from "@/entities/Role";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,8 +37,9 @@ export default function InviteUserModal({ open, onClose, roles, onSuccess }) {
       if (userExists) {
         // Update existing user's role and seat
         await User.update(userExists.id, {
-          role_id: roleId,
-          seat: seat,
+          // The role's id is its name, which is what user_profiles.role stores.
+          // (`role_id` and `seat` are not columns on user_profiles.)
+          role: roleId,
           status: "active"
         });
 
@@ -159,7 +161,7 @@ export default function InviteUserModal({ open, onClose, roles, onSuccess }) {
                   <SelectValue placeholder="Select access level" />
                 </SelectTrigger>
                 <SelectContent>
-                  {roles && roles.map(role => (
+                  {roles && roles.filter(role => ASSIGNABLE_ROLES.includes(role.name)).map(role => (
                     <SelectItem key={role.id} value={role.id}>
                       {role.name}
                     </SelectItem>

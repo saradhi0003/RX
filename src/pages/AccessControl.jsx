@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Plus, ShieldCheck, Save, Users, Settings2, Lock, Unlock, MailIcon } from "lucide-react";
 import { User } from "@/entities/User";
-import { Role } from "@/entities/Role";
+import { Role, ASSIGNABLE_ROLES } from "@/entities/Role";
+import { addNotification } from "@/components/notifications/NotificationToast";
 import { usePermissions } from "@/components/common/PermissionsContext";
 import { AuditLog } from "@/entities/AuditLog";
 import { getRolesCached, invalidateRolesCache } from "@/components/utils/rolesCache";
@@ -58,8 +59,8 @@ export default function AccessControl() {
   }, [users, search]);
 
   const usersSortAccessors = useMemo(
-    () => ({ role: (u) => roles.find((r) => r.id === u.role_id)?.name || "" }),
-    [roles]
+    () => ({ role: (u) => u.role || "" }),
+    []
   );
   const usersSort = useTableSort(filteredUsers, {
     defaultKey: "created_date",
@@ -127,8 +128,20 @@ export default function AccessControl() {
     );
   }
 
-  const handleAssignRole = async (u, roleId) => {
-    await User.update(u.id, { role_id: roleId });
+  // Report a failed save instead of leaving the control looking like it worked.
+  const fail = (title, e) => {
+    console.warn(title, e);
+    addNotification({ type: "error", title, message: e?.message || "Please try again." });
+  };
+
+  // user_profiles.role holds the level's name (admin | recruiter | accounts).
+  // This used to write a `role_id` column that does not exist.
+  const handleAssignRole = async (u, roleName) => {
+    try {
+      await User.update(u.id, { role: roleName });
+    } catch (e) {
+      return fail("Couldn't change access level", e);
+    }
     const next = await User.list(); // Re-fetch all users to ensure consistency
     setUsers(next);
     // Invalidate roles cache and notify other tabs/sessions
@@ -165,17 +178,22 @@ export default function AccessControl() {
 
   const saveRole = async () => {
     const payload = ensureFullPermissions(editingRole);
-    if (!payload.id) {
-      const created = await Role.create(payload);
-      const ensured = ensureFullPermissions(created);
-      setRoles([ensured, ...roles]);
-      setEditingRole(ensured);
-    } else {
-      const updated = await Role.update(payload.id, payload);
-      const ensured = ensureFullPermissions(updated);
-      setRoles(roles.map(r => r.id === ensured.id ? ensured : r));
-      setEditingRole(ensured);
+    try {
+      if (!payload.id) {
+        const created = await Role.create(payload);
+        const ensured = ensureFullPermissions(created);
+        setRoles([ensured, ...roles]);
+        setEditingRole(ensured);
+      } else {
+        const updated = await Role.update(payload.id, payload);
+        const ensured = ensureFullPermissions(updated);
+        setRoles(roles.map(r => r.id === ensured.id ? ensured : r));
+        setEditingRole(ensured);
+      }
+    } catch (e) {
+      return fail("Couldn't save access level", e);
     }
+    addNotification({ type: "success", title: "Access level saved", message: payload.name });
     // Invalidate cache and broadcast so PermissionsContext updates immediately app-wide
     invalidateRolesCache();
     try { localStorage.setItem("roles_cache_bust", String(Date.now())); } catch (_) { /* localStorage may be unavailable */ }
@@ -246,12 +264,12 @@ export default function AccessControl() {
                       <TableCell>{u.email}</TableCell>
                       <TableCell className="capitalize">{u.seat || "core"}</TableCell>
                       <TableCell>
-                        <Select value={u.role_id || ""} onValueChange={(val) => handleAssignRole(u, val)}>
+                        <Select value={u.role || ""} onValueChange={(val) => handleAssignRole(u, val)}>
                           <SelectTrigger className="w-56">
                             <SelectValue placeholder="Select role" />
                           </SelectTrigger>
                           <SelectContent>
-                            {roles.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                            {roles.filter(r => ASSIGNABLE_ROLES.includes(r.name)).map(r => <SelectItem key={r.id} value={r.name} className="capitalize">{r.name}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </TableCell>

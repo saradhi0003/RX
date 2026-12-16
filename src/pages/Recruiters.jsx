@@ -111,8 +111,8 @@ export default function RecruitersPage() {
       // Update access level for existing user, if present
       if (data.email && accessRoleId) {
         const existing = await UserEntity.filter({ email: data.email });
-        if (existing.length && existing[0].role_id !== accessRoleId) {
-          await UserEntity.update(existing[0].id, { role_id: accessRoleId });
+        if (existing.length && existing[0].role !== accessRoleId) {
+          await UserEntity.update(existing[0].id, { role: accessRoleId });
         }
       }
     } else {
@@ -122,8 +122,8 @@ export default function RecruitersPage() {
       // If a user already exists, update access level immediately
       if (data.email && accessRoleId) {
         const existing = await UserEntity.filter({ email: data.email });
-        if (existing.length && existing[0].role_id !== accessRoleId) {
-          await UserEntity.update(existing[0].id, { role_id: accessRoleId, status: existing[0].status || "invited" });
+        if (existing.length && existing[0].role !== accessRoleId) {
+          await UserEntity.update(existing[0].id, { role: accessRoleId, status: existing[0].status || "invited" });
         }
       }
 
