@@ -11,7 +11,7 @@ export default function Blog() {
 
   React.useEffect(() => {
     const load = async () => {
-      const list = await BlogPost.filter({ is_published: true }, "-published_at", 20).catch(()=>[]);
+      const list = await BlogPost.filter({ status: "published" }, "-published_at", 20).catch(()=>[]);
       setPosts(list);
     };
     load();

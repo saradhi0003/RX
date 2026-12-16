@@ -1,2 +1,3 @@
 import { createEntity } from "@/lib/entityFactory";
-export const Timesheet = createEntity("timesheets");
+import { timesheetWrite, timesheetRead } from "@/lib/timesheets";
+export const Timesheet = createEntity("timesheets", { beforeWrite: timesheetWrite, afterRead: timesheetRead });

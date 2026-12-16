@@ -60,8 +60,8 @@ export default function RecruitersPage() {
         const u = await UserEntity.me();
         setMe(u);
         const [le, ts, allUsers] = await Promise.all([
-          LeaveRequest.filter({ user_id: u.email }, "-created_date", 20),
-          Timesheet.filter({ user_id: u.email }, "-date", 50),
+          LeaveRequest.filter({ user_id: u.id }, "-created_date", 20),
+          Timesheet.filter({ user_email: u.email }, "-week_start", 50),
           UserEntity.list()
         ]);
         setMyLeaves(le);
@@ -139,16 +139,18 @@ export default function RecruitersPage() {
   };
 
   const submitLeave = async (payload) => {
-    await LeaveRequest.create({ ...payload, user_id: me?.email || "anonymous" });
+    // leave_requests.user_id is a uuid; it used to be sent the email.
+    await LeaveRequest.create({ ...payload, user_id: me?.id });
     setShowLeaveForm(false);
-    const le = await LeaveRequest.filter({ user_id: me?.email }, "-created_date", 20);
+    const le = await LeaveRequest.filter({ user_id: me?.id }, "-created_date", 20);
     setMyLeaves(le);
   };
 
   const submitTimesheet = async (payload) => {
-    await Timesheet.create({ ...payload, user_id: me?.email || "anonymous" });
+    // timesheets has user_email, not user_id.
+    await Timesheet.create({ ...payload, user_email: me?.email });
     setShowTimesheetForm(false);
-    const ts = await Timesheet.filter({ user_id: me?.email }, "-date", 50);
+    const ts = await Timesheet.filter({ user_email: me?.email }, "-week_start", 50);
     setMyTimesheets(ts);
   };
 

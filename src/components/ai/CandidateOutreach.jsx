@@ -41,7 +41,9 @@ export default function CandidateOutreach({ candidate, job, onOutreachSent }) {
     if (!candidate?.id) return;
     setLoadingHistory(true);
     try {
-      const data = await OutreachMessage.filter({ candidate_id: candidate.id }, "-created_date");
+      // email_drafts has no candidate_id column — candidates sit in the
+      // candidate_ids array, so the old filter failed on every load.
+      const data = await OutreachMessage.filter({ candidate_ids: { $contains: [candidate.id] } }, "-created_date");
       setHistory(data || []);
     } catch (error) {
       console.error("Error loading outreach history:", error);

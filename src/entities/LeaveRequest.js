@@ -1,2 +1,3 @@
 import { createEntity } from "@/lib/entityFactory";
-export const LeaveRequest = createEntity("leave_requests");
+import { leaveWrite, leaveRead } from "@/lib/timesheets";
+export const LeaveRequest = createEntity("leave_requests", { beforeWrite: leaveWrite, afterRead: leaveRead });

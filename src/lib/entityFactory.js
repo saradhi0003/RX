@@ -50,6 +50,8 @@ function applyFilters(query, filters = {}) {
       if ("$lte" in value) query = query.lte(key, value.$lte);
       if ("$in" in value) query = query.in(key, value.$in);
       if ("$like" in value) query = query.ilike(key, value.$like);
+      // Array columns (e.g. email_drafts.candidate_ids): row array ⊇ value.
+      if ("$contains" in value) query = query.contains(key, value.$contains);
     } else {
       query = query.eq(key, value);
     }

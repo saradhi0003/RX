@@ -52,9 +52,9 @@ export default function Approvals() {
     setMe(u);
     const [le, leAll, ts, tsAll] = await Promise.allSettled([
       LeaveRequest.filter({ status: "pending" }, "-created_date", 200),
-      LeaveRequest.filter({ status: "approved" }, "-approved_date", 300),
-      Timesheet.filter({ status: "submitted" }, "-date", 800),
-      Timesheet.filter({ status: "approved" }, "-date", 800),
+      LeaveRequest.filter({ status: "approved" }, "-updated_date", 300),
+      Timesheet.filter({ status: "submitted" }, "-week_start", 800),
+      Timesheet.filter({ status: "approved" }, "-week_start", 800),
     ]);
     const leavesP = le.status === "fulfilled" ? le.value : [];
     const leavesA = leAll.status === "fulfilled" ? leAll.value : [];

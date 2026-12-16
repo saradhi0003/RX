@@ -42,7 +42,7 @@ export default function MyWork() {
       if (!u) return;
 
       const [leRes, tsRes, jsRes] = await Promise.allSettled([
-        LeaveRequest.filter({ user_id: u.email }, "-created_date", 50),
+        LeaveRequest.filter({ user_id: u.id }, "-created_date", 50),
         Timesheet.filter({ user_email: u.email }, "-work_date", 100),
         Job.list()
       ]);
@@ -79,9 +79,10 @@ export default function MyWork() {
   };
 
   const submitLeave = async (payload) => {
-    await LeaveRequest.create({ ...payload, user_id: me?.email || "anonymous" });
+    // leave_requests.user_id is a uuid; it used to be sent the email.
+    await LeaveRequest.create({ ...payload, user_id: me?.id });
     setShowLeaveForm(false);
-    const le = await LeaveRequest.filter({ user_id: me?.email }, "-created_date", 50);
+    const le = await LeaveRequest.filter({ user_id: me?.id }, "-created_date", 50);
     setMyLeaves(le);
 
     await notifyAdmins(

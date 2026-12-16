@@ -44,8 +44,9 @@ export default function TransferOwnershipModal({
       const [subs, tasks, ts, lv] = await Promise.all([
         Submission.filter({ recruiter_id: recruiter.id }),
         Task.filter({ assigned_to: recruiter.email }),
-        Timesheet.filter({ user_id: recruiter.email }),
-        LeaveRequest.filter({ user_id: recruiter.email })
+        // timesheets key on user_email; leave_requests.user_id is a uuid.
+        Timesheet.filter({ user_email: recruiter.email }),
+        recruiter.user_id ? LeaveRequest.filter({ user_id: recruiter.user_id }) : Promise.resolve([])
       ]);
       setCounts({
         submissions: subs.length,
@@ -84,15 +85,16 @@ export default function TransferOwnershipModal({
       }
     }
     if (include.timesheets && targetUserEmail) {
-      const ts = await Timesheet.filter({ user_id: recruiter.email });
+      const ts = await Timesheet.filter({ user_email: recruiter.email });
       for (const t of ts) {
-        await Timesheet.update(t.id, { user_id: targetUserEmail });
+        await Timesheet.update(t.id, { user_email: targetUserEmail });
       }
     }
-    if (include.leaves && targetUserEmail) {
-      const lv = await LeaveRequest.filter({ user_id: recruiter.email });
+    const targetUserId = users.find(u => u.email === targetUserEmail)?.id;
+    if (include.leaves && targetUserId && recruiter.user_id) {
+      const lv = await LeaveRequest.filter({ user_id: recruiter.user_id });
       for (const l of lv) {
-        await LeaveRequest.update(l.id, { user_id: targetUserEmail });
+        await LeaveRequest.update(l.id, { user_id: targetUserId });
       }
     }
     // Delete the recruiter

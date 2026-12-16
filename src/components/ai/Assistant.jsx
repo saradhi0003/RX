@@ -503,7 +503,7 @@ Dates must be YYYY-MM-DD. Return a concise summary explaining what you understoo
         const end = data.leave_end_date || start;
         const days = Math.max(1, Math.round((new Date(end) - new Date(start)) / 86400000) + 1);
         const leave = await LeaveRequest.create({
-          user_id: context?.user?.email || "",
+          user_id: context?.user?.id || undefined,
           leave_type: data.leave_type || "personal",
           start_date: start,
           end_date: end,
