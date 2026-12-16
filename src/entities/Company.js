@@ -1,2 +1,3 @@
 import { createEntity } from "@/lib/entityFactory";
-export const Company = createEntity("companies");
+import { companyWrite } from "./normalizers";
+export const Company = createEntity("companies", { beforeWrite: companyWrite });

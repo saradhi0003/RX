@@ -108,3 +108,103 @@ export function withFullName(fields) {
 
   return out;
 }
+
+/**
+ * `inbound_emails`: the manual "add an email" flow on the Email Inbox page was
+ * written against an older schema. Its fields differ from the table's, and its
+ * status words fall outside the CHECK (pending | processed | failed | ignored),
+ * so every step of it was rejected by Postgres.
+ *
+ *   body → body_text            received_date → received_at
+ *   processed:true → processed_at
+ *   created_job_id / created_candidate_id → resulting_entity_type + _id
+ *   processing_notes → error_message (failures only; the link is the record)
+ *   status "completed" → "processed", "processing" → "pending"
+ *   response_sent, match_score: no columns, dropped.
+ *
+ * New rows made by hand are marked ingest_channel "manual".
+ *
+ * @param {object} fields
+ * @param {"create"|"update"} [op]
+ */
+export function inboundEmailWrite(fields, op) {
+  const out = { ...fields };
+  if ("body" in out) { if (out.body_text === undefined) out.body_text = out.body; delete out.body; }
+  if ("received_date" in out) { if (out.received_at === undefined) out.received_at = out.received_date; delete out.received_date; }
+  if ("processed" in out) { if (out.processed === true && !out.processed_at) out.processed_at = new Date().toISOString(); delete out.processed; }
+  if (out.created_job_id) { out.resulting_entity_type = "job"; out.resulting_entity_id = out.created_job_id; }
+  if (out.created_candidate_id) { out.resulting_entity_type = "candidate"; out.resulting_entity_id = out.created_candidate_id; }
+  delete out.created_job_id;
+  delete out.created_candidate_id;
+  if ("processing_notes" in out) {
+    if (out.processing_status === "failed" && out.error_message === undefined) out.error_message = out.processing_notes;
+    delete out.processing_notes;
+  }
+  delete out.response_sent;
+  delete out.match_score;
+  const STATUS = { completed: "processed", processing: "pending" };
+  if (STATUS[out.processing_status]) out.processing_status = STATUS[out.processing_status];
+  if (op === "create" && !out.ingest_channel) out.ingest_channel = "manual";
+  return out;
+}
+
+/** `companies` has no `type` column; keep the value in raw_data rather than lose it. @param {object} fields */
+export function companyWrite(fields) {
+  const out = { ...fields };
+  if ("type" in out) {
+    if (out.type) out.raw_data = { ...(out.raw_data || {}), type: out.type };
+    delete out.type;
+  }
+  return out;
+}
+
+/** `automation_rules` counts runs in run_count / last_run_at. @param {object} fields */
+export function automationRuleWrite(fields) {
+  const out = { ...fields };
+  if ("trigger_count" in out) { if (out.run_count === undefined) out.run_count = out.trigger_count; delete out.trigger_count; }
+  if ("last_triggered" in out) { if (out.last_run_at === undefined) out.last_run_at = out.last_triggered; delete out.last_triggered; }
+  return out;
+}
+
+/**
+ * Best-effort analytics the UI tries to write (playbook use counters, matching
+ * metrics) to columns that don't exist. Dropping them keeps the user's real
+ * action from failing over a counter.
+ *
+ * @param {string[]} keys
+ * @returns {(fields: object) => object}
+ */
+export function dropFields(keys) {
+  return (fields) => {
+    const out = { ...fields };
+    for (const k of keys) delete out[k];
+    return out;
+  };
+}
+
+/**
+ * `form_submissions` columns are name/email/phone/message/metadata/form_type.
+ * The public Contact form sends { page_slug, form_id, data: {…} }.
+ *
+ * @param {object} fields
+ */
+export function formSubmissionWrite(fields) {
+  const out = { ...fields };
+  const FORM_TYPES = ["contact", "career", "demo", "general"];
+  if (out.data && typeof out.data === "object") {
+    const { name, email, phone, message, ...extra } = out.data;
+    if (name && !out.name) out.name = name;
+    if (email && !out.email) out.email = email;
+    if (phone && !out.phone) out.phone = phone;
+    if (message && !out.message) out.message = message;
+    out.metadata = { ...(out.metadata || {}), ...extra };
+  }
+  if (out.page_slug || out.form_id) {
+    out.metadata = { ...(out.metadata || {}), ...(out.page_slug ? { page_slug: out.page_slug } : {}), ...(out.form_id ? { form_id: out.form_id } : {}) };
+  }
+  if (!out.form_type) out.form_type = FORM_TYPES.includes(out.page_slug) ? out.page_slug : "general";
+  delete out.data;
+  delete out.page_slug;
+  delete out.form_id;
+  return out;
+}

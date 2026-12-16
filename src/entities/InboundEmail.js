@@ -1,2 +1,3 @@
 import { createEntity } from "@/lib/entityFactory";
-export const InboundEmail = createEntity("inbound_emails");
+import { inboundEmailWrite } from "./normalizers";
+export const InboundEmail = createEntity("inbound_emails", { beforeWrite: inboundEmailWrite });
